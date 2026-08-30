@@ -13,16 +13,33 @@ const sans = DM_Sans({
   subsets: ["latin"],
 });
 
+const title = "Panas Rift — LoL Team Randomizer";
+const description = "Choose ten friends and generate fresh 5v5 League of Legends teams without repeat matchups.";
+
 export const metadata: Metadata = {
   metadataBase: new URL("https://lol.panas.dev"),
-  title: "Panas Rift — LoL Team Randomizer",
-  description: "Split ten players into fresh, fair 5v5 teams.",
+  title,
+  description,
+  applicationName: "Panas Rift",
+  alternates: { canonical: "/" },
   openGraph: {
-    title: "Panas Rift",
-    description: "Ten enter. Two teams leave.",
+    title,
+    description,
     url: "https://lol.panas.dev",
     siteName: "Panas Rift",
+    locale: "en_US",
     type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title,
+    description,
+    images: [
+      {
+        url: "/opengraph-image.png",
+        alt: "Panas Rift friend selector ready to randomize two League of Legends teams",
+      },
+    ],
   },
 };
 
