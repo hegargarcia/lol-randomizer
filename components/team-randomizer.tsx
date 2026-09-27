@@ -5,6 +5,7 @@ import {
   getValidationMessage,
   MAX_PLAYERS,
   MIN_PLAYERS,
+  normalizePlayers,
   SplitDeck,
   teamSizes,
   type Teams,
@@ -22,9 +23,12 @@ const FRIENDS = [
   "ItsLinuxTime",
   "Akayouky",
   "King Quack",
+  "Ozlights",
+  "Gappy",
+  "DonLluvias",
 ];
 
-const DEFAULT_PLAYERS = FRIENDS.slice(0, MAX_PLAYERS);
+const DEFAULT_PLAYERS: string[] = [];
 const STORAGE_KEY = "panas-rift-selected-friends";
 const CUSTOM_STORAGE_KEY = "panas-rift-custom-friends";
 
@@ -99,14 +103,20 @@ export function TeamRandomizer() {
   const deck = useRef<SplitDeck | null>(null);
   // State (not a ref) so persistence can't run with pre-hydration defaults and clobber storage.
   const [loaded, setLoaded] = useState(false);
-  const roster = [...FRIENDS, ...customFriends];
+  // Defaults and custom tags share one A-Z list.
+  const roster = [...FRIENDS, ...customFriends].sort((a, b) =>
+    a.localeCompare(b, undefined, { sensitivity: "base" }),
+  );
   const validationMessage = getValidationMessage(selectedPlayers);
   const [smallTeam, bigTeam] = teamSizes(selectedPlayers.length);
   const trimmedTag = newTag.trim();
   const tagTaken = roster.some((name) => sameName(name, trimmedTag));
 
   useEffect(() => {
-    const storedCustom = readStoredNames(CUSTOM_STORAGE_KEY) ?? [];
+    // Trim, dedupe, and drop tags that collide with a default friend.
+    const storedCustom = normalizePlayers(readStoredNames(CUSTOM_STORAGE_KEY) ?? []).filter(
+      (name) => !FRIENDS.some((friend) => sameName(friend, name)),
+    );
     const storedPlayers = readStoredNames(STORAGE_KEY);
     const storedRoster = [...FRIENDS, ...storedCustom];
 
@@ -194,32 +204,30 @@ export function TeamRandomizer() {
             <div className="friend-grid">
               {roster.map((friend, index) => {
                 const selected = selectedPlayers.includes(friend);
-                const custom = index >= FRIENDS.length;
+                const custom = customFriends.includes(friend);
                 return (
-                <label className={`friend-option${selected ? " friend-option--active" : ""}`} key={friend}>
-                  <input
-                    checked={selected}
-                    onChange={() => toggleFriend(friend)}
-                    type="checkbox"
-                  />
-                  <span className="friend-option__number">{String(index + 1).padStart(2, "0")}</span>
-                  <strong>{friend}</strong>
-                  {custom && (
-                    <button
-                      aria-label={`Remove ${friend}`}
-                      className="friend-option__remove"
-                      onClick={(event) => {
-                        // Keep the click from also toggling the wrapping label's checkbox.
-                        event.preventDefault();
-                        removeCustomFriend(friend);
-                      }}
-                      type="button"
-                    >
-                      ×
-                    </button>
-                  )}
-                  <span className="friend-option__switch" aria-hidden="true"><i /></span>
-                </label>
+                  <div className={`friend-option${selected ? " friend-option--active" : ""}`} key={friend}>
+                    <label>
+                      <input
+                        checked={selected}
+                        onChange={() => toggleFriend(friend)}
+                        type="checkbox"
+                      />
+                      <span className="friend-option__number">{String(index + 1).padStart(2, "0")}</span>
+                      <strong>{friend}</strong>
+                      <span className="friend-option__switch" aria-hidden="true"><i /></span>
+                    </label>
+                    {custom && (
+                      <button
+                        aria-label={`Remove ${friend}`}
+                        className="friend-option__remove"
+                        onClick={() => removeCustomFriend(friend)}
+                        type="button"
+                      >
+                        ×
+                      </button>
+                    )}
+                  </div>
                 );
               })}
             </div>

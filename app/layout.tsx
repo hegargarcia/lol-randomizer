@@ -14,7 +14,7 @@ const sans = DM_Sans({
 });
 
 const title = "Panas Rift — LoL Team Randomizer";
-const description = "Choose ten friends and generate fresh 5v5 League of Legends teams without repeat matchups.";
+const description = "Pick 2–10 friends and generate fresh League of Legends teams without repeat matchups.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://lol.panas.dev"),

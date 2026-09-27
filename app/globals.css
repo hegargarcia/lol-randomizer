@@ -139,14 +139,21 @@ main::before {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 16px;
   min-width: 0;
   border: 1px solid var(--line);
-  padding: 14px 16px;
   background: rgba(3, 10, 17, .5);
   color: #687784;
-  cursor: pointer;
   transition: border-color .18s, background .18s, color .18s, transform .18s;
+}
+
+.friend-option label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  padding: 14px 16px;
+  cursor: pointer;
 }
 
 .friend-option:hover,
@@ -222,8 +229,9 @@ main::before {
 
 .friend-option__remove {
   flex: none;
+  align-self: stretch;
   border: 0;
-  padding: 0 4px;
+  padding: 0 16px 0 0;
   background: transparent;
   color: #63717d;
   cursor: pointer;
