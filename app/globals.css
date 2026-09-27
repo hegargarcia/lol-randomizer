@@ -319,7 +319,7 @@ main::before {
   position: relative;
   display: grid;
   grid-template-columns: 1fr 52px 1fr;
-  align-items: center;
+  align-items: start;
 }
 
 .team-card {
@@ -340,17 +340,23 @@ main::before {
 }
 
 .team-card__crest {
+  position: relative;
   display: grid;
   place-items: center;
   width: 40px;
   height: 40px;
   flex: none;
-  border: 1px solid currentColor;
   font-family: var(--font-display), serif;
-  transform: rotate(45deg) scale(.72);
 }
 
-.team-card__crest::first-letter { transform: rotate(-45deg); }
+/* The diamond is a rotated pseudo-element so the letter stays upright. */
+.team-card__crest::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid currentColor;
+  transform: rotate(45deg) scale(.72);
+}
 .team-card--blue .team-card__crest { color: var(--blue); }
 .team-card--red .team-card__crest { color: var(--red); }
 
@@ -374,23 +380,31 @@ main::before {
 .team-list li > span { color: #536474; font-family: var(--font-display), serif; font-size: 11px; }
 .team-list strong { overflow: hidden; font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 
-.versus { position: relative; z-index: 2; display: grid; place-items: center; }
+/* Pinned beside the team headers, since the cards are top-aligned and can differ in height. */
+.versus { position: relative; z-index: 2; display: grid; place-items: center; margin-top: 15px; }
 .versus span {
+  position: relative;
+  isolation: isolate;
   display: grid;
   place-items: center;
   width: 52px;
   height: 52px;
-  border: 1px solid rgba(216, 173, 91, .48);
-  background: #0a141e;
   color: var(--gold-bright);
   font-family: var(--font-display), serif;
   font-size: 12px;
-  transform: rotate(45deg);
-  box-shadow: 0 0 30px rgba(0,0,0,.45);
 }
-.versus span::first-line { transform: rotate(-45deg); }
-.versus span { color: transparent; }
-.versus span::after { content: "VS"; color: var(--gold-bright); transform: rotate(-45deg); }
+
+/* The diamond is a rotated pseudo-element so "VS" stays upright. */
+.versus span::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border: 1px solid rgba(216, 173, 91, .48);
+  background: #0a141e;
+  box-shadow: 0 0 30px rgba(0,0,0,.45);
+  transform: rotate(45deg);
+}
 
 .results__actions { justify-content: center; margin-top: 30px; }
 .no-repeat { margin-bottom: 0; }
@@ -419,7 +433,7 @@ main::before {
   .roster-card__footer { align-items: stretch; flex-direction: column; }
   .primary-button { width: 100%; }
   .teams-grid { grid-template-columns: 1fr; gap: 0; }
-  .versus { height: 34px; }
+  .versus { height: 34px; margin-top: 0; }
   .versus span { width: 44px; height: 44px; }
   .team-card--red { box-shadow: inset 3px 0 0 rgba(232, 101, 102, .72); }
   .results__heading { align-items: flex-start; flex-direction: column; }
