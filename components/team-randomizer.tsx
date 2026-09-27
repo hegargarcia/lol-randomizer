@@ -1,7 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { getValidationMessage, MAX_SPLITS, SplitDeck, TOTAL_PLAYERS, type Teams } from "@/lib/teams";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  getValidationMessage,
+  MAX_PLAYERS,
+  MIN_PLAYERS,
+  SplitDeck,
+  teamSizes,
+  type Teams,
+} from "@/lib/teams";
 
 const FRIENDS = [
   "Luzhin",
@@ -17,8 +24,27 @@ const FRIENDS = [
   "King Quack",
 ];
 
-const DEFAULT_PLAYERS = FRIENDS.slice(0, TOTAL_PLAYERS);
+const DEFAULT_PLAYERS = FRIENDS.slice(0, MAX_PLAYERS);
 const STORAGE_KEY = "panas-rift-selected-friends";
+const CUSTOM_STORAGE_KEY = "panas-rift-custom-friends";
+
+/** Reads a stored string array, dropping the entry if it's corrupt. */
+function readStoredNames(key: string): string[] | null {
+  const saved = window.localStorage.getItem(key);
+  if (!saved) return null;
+
+  try {
+    const names: unknown = JSON.parse(saved);
+    if (Array.isArray(names) && names.every((name) => typeof name === "string")) {
+      return names;
+    }
+  } catch {}
+
+  window.localStorage.removeItem(key);
+  return null;
+}
+
+const sameName = (a: string, b: string) => a.toLocaleLowerCase() === b.toLocaleLowerCase();
 
 function ShuffleIcon() {
   return (
@@ -64,42 +90,45 @@ function TeamCard({ side, players }: { side: "blue" | "red"; players: string[] }
 }
 
 export function TeamRandomizer() {
+  const [customFriends, setCustomFriends] = useState<string[]>([]);
   const [selectedPlayers, setSelectedPlayers] = useState(DEFAULT_PLAYERS);
+  const [newTag, setNewTag] = useState("");
   const [teams, setTeams] = useState<Teams | null>(null);
-  const [remaining, setRemaining] = useState(MAX_SPLITS);
+  const [remaining, setRemaining] = useState(0);
   const [roll, setRoll] = useState(0);
   const deck = useRef<SplitDeck | null>(null);
-  const loaded = useRef(false);
+  // State (not a ref) so persistence can't run with pre-hydration defaults and clobber storage.
+  const [loaded, setLoaded] = useState(false);
+  const roster = [...FRIENDS, ...customFriends];
   const validationMessage = getValidationMessage(selectedPlayers);
+  const [smallTeam, bigTeam] = teamSizes(selectedPlayers.length);
+  const trimmedTag = newTag.trim();
+  const tagTaken = roster.some((name) => sameName(name, trimmedTag));
 
   useEffect(() => {
-    const saved = window.localStorage.getItem(STORAGE_KEY);
-    if (saved) {
-      try {
-        const storedPlayers: unknown = JSON.parse(saved);
-        if (
-          Array.isArray(storedPlayers) &&
-          storedPlayers.every(
-            (player) => typeof player === "string" && FRIENDS.includes(player),
-          ) &&
-          new Set(storedPlayers).size === storedPlayers.length
-        ) {
-          // This one-time hydration intentionally restores the user's last selection.
-          // eslint-disable-next-line react-hooks/set-state-in-effect
-          setSelectedPlayers(storedPlayers);
-        }
-      } catch {
-        window.localStorage.removeItem(STORAGE_KEY);
-      }
+    const storedCustom = readStoredNames(CUSTOM_STORAGE_KEY) ?? [];
+    const storedPlayers = readStoredNames(STORAGE_KEY);
+    const storedRoster = [...FRIENDS, ...storedCustom];
+
+    // This one-time hydration intentionally restores the user's last roster and selection.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setCustomFriends(storedCustom);
+    if (
+      storedPlayers &&
+      storedPlayers.every((player) => storedRoster.includes(player)) &&
+      new Set(storedPlayers).size === storedPlayers.length
+    ) {
+      setSelectedPlayers(storedPlayers);
     }
-    loaded.current = true;
+    setLoaded(true);
   }, []);
 
   useEffect(() => {
-    if (loaded.current) {
+    if (loaded) {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(selectedPlayers));
+      window.localStorage.setItem(CUSTOM_STORAGE_KEY, JSON.stringify(customFriends));
     }
-  }, [selectedPlayers]);
+  }, [loaded, selectedPlayers, customFriends]);
 
   function toggleFriend(friend: string) {
     setSelectedPlayers((current) => {
@@ -108,6 +137,20 @@ export function TeamRandomizer() {
       }
       return [...current, friend];
     });
+  }
+
+  function addCustomFriend(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!trimmedTag || tagTaken) return;
+
+    setCustomFriends((current) => [...current, trimmedTag]);
+    setSelectedPlayers((current) => [...current, trimmedTag]);
+    setNewTag("");
+  }
+
+  function removeCustomFriend(friend: string) {
+    setCustomFriends((current) => current.filter((name) => name !== friend));
+    setSelectedPlayers((current) => current.filter((player) => player !== friend));
   }
 
   function randomize() {
@@ -123,7 +166,6 @@ export function TeamRandomizer() {
 
   function editRoster() {
     setTeams(null);
-    setRemaining(MAX_SPLITS);
     setRoll(0);
     deck.current = null;
   }
@@ -150,8 +192,9 @@ export function TeamRandomizer() {
             </div>
 
             <div className="friend-grid">
-              {FRIENDS.map((friend, index) => {
+              {roster.map((friend, index) => {
                 const selected = selectedPlayers.includes(friend);
+                const custom = index >= FRIENDS.length;
                 return (
                 <label className={`friend-option${selected ? " friend-option--active" : ""}`} key={friend}>
                   <input
@@ -161,22 +204,52 @@ export function TeamRandomizer() {
                   />
                   <span className="friend-option__number">{String(index + 1).padStart(2, "0")}</span>
                   <strong>{friend}</strong>
+                  {custom && (
+                    <button
+                      aria-label={`Remove ${friend}`}
+                      className="friend-option__remove"
+                      onClick={(event) => {
+                        // Keep the click from also toggling the wrapping label's checkbox.
+                        event.preventDefault();
+                        removeCustomFriend(friend);
+                      }}
+                      type="button"
+                    >
+                      ×
+                    </button>
+                  )}
                   <span className="friend-option__switch" aria-hidden="true"><i /></span>
                 </label>
                 );
               })}
             </div>
 
+            <form className="custom-tag" onSubmit={addCustomFriend}>
+              <input
+                aria-label="Custom gamer tag"
+                maxLength={32}
+                onChange={(event) => setNewTag(event.target.value)}
+                placeholder="Add a gamer tag"
+                value={newTag}
+              />
+              <button className="secondary-button" disabled={!trimmedTag || tagTaken} type="submit">
+                Add
+              </button>
+            </form>
+            {tagTaken && <p className="custom-tag__error">{trimmedTag} is already on the roster</p>}
+
             <div className="roster-card__footer">
               <p className={validationMessage ? "validation" : "validation validation--ready"} aria-live="polite">
                 <span>{selectedPlayers.length}</span>
-                / {TOTAL_PLAYERS} selected · {validationMessage ?? "Your lobby is ready"}
+                {" "}selected · {validationMessage ?? `${smallTeam}v${bigTeam} lobby is ready`}
               </p>
               <button className="primary-button" type="button" disabled={Boolean(validationMessage)} onClick={randomize}>
                 <ShuffleIcon /> Randomize teams
               </button>
             </div>
-            <p className="selection-hint">Choose exactly 10 friends for a 5v5 match.</p>
+            <p className="selection-hint">
+              Choose {MIN_PLAYERS}–{MAX_PLAYERS} players. Odd lobbies split as evenly as possible.
+            </p>
           </section>
         ) : (
           <section className="results" aria-live="polite">
@@ -208,7 +281,7 @@ export function TeamRandomizer() {
       <footer className="footer">
         <span>Built for the Panas</span>
         <span aria-hidden="true">◆</span>
-        <span>Summoner’s Rift · 5v5</span>
+        <span>Summoner’s Rift · Up to 5v5</span>
       </footer>
     </main>
   );

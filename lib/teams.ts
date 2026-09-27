@@ -1,6 +1,6 @@
-export const TEAM_SIZE = 5;
-export const TOTAL_PLAYERS = TEAM_SIZE * 2;
-export const MAX_SPLITS = 126;
+export const MIN_PLAYERS = 2;
+// League custom lobbies cap out at 5v5.
+export const MAX_PLAYERS = 10;
 
 export type Teams = {
   blue: string[];
@@ -68,37 +68,46 @@ export function getValidationMessage(players: readonly string[]): string | null 
   const filled = players.filter((player) => player.trim()).length;
   const unique = normalizePlayers(players).length;
 
-  if (filled < TOTAL_PLAYERS) {
-    const remaining = TOTAL_PLAYERS - filled;
+  if (filled < MIN_PLAYERS) {
+    const remaining = MIN_PLAYERS - filled;
     return `${remaining} more ${remaining === 1 ? "player" : "players"} needed`;
   }
 
-  if (filled > TOTAL_PLAYERS) {
-    const extra = filled - TOTAL_PLAYERS;
+  if (filled > MAX_PLAYERS) {
+    const extra = filled - MAX_PLAYERS;
     return `Deselect ${extra} ${extra === 1 ? "player" : "players"}`;
   }
 
-  if (unique < TOTAL_PLAYERS) {
+  if (unique < filled) {
     return "Player names must be unique";
   }
 
   return null;
 }
 
+/** Team sizes for a lobby: split in half, odd lobbies get one extra on the bigger side (5 → 2v3). */
+export function teamSizes(playerCount: number): readonly [number, number] {
+  return [Math.floor(playerCount / 2), Math.ceil(playerCount / 2)];
+}
+
 export function allSplits(players: readonly string[]): Split[] {
   const normalized = normalizePlayers(players);
-  if (normalized.length !== TOTAL_PLAYERS) {
-    throw new Error(`Expected ${TOTAL_PLAYERS} unique players.`);
+  if (normalized.length < MIN_PLAYERS || normalized.length > MAX_PLAYERS) {
+    throw new Error(`Expected ${MIN_PLAYERS}-${MAX_PLAYERS} unique players.`);
   }
 
-  // Fix the first player on one side. This removes mirrored duplicates:
-  // C(9, 4) = 126 possible, unique 5v5 matchups.
+  const [smaller] = teamSizes(normalized.length);
   const [first, ...rest] = normalized;
-  return combinations(rest, TEAM_SIZE - 1).map((teammates) => {
-    const blue = [first, ...teammates];
-    const bluePlayers = new Set(blue);
-    const red = normalized.filter((player) => !bluePlayers.has(player));
-    return [blue, red] as const;
+  // Even lobbies: pin the first player to one side to drop mirrored duplicates (10 → C(9, 4) = 126).
+  // Odd lobbies: the teams differ in size, so every pick of the smaller team is unique (5 → C(5, 2) = 10).
+  const [pinned, pool, picks] =
+    normalized.length % 2 === 0 ? [[first], rest, smaller - 1] : [[], normalized, smaller];
+
+  return combinations(pool, picks).map((chosen) => {
+    const side = [...pinned, ...chosen];
+    const sidePlayers = new Set(side);
+    const otherSide = normalized.filter((player) => !sidePlayers.has(player));
+    return [side, otherSide] as const;
   });
 }
 
