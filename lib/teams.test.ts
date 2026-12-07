@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { allSplits, getValidationMessage, LANES, MAX_PLAYERS, normalizePlayers, SplitDeck } from "./teams";
+import {
+  allSplits,
+  getValidationMessage,
+  LANES,
+  MAX_PLAYERS,
+  normalizePlayers,
+  shufflePositions,
+  SplitDeck,
+} from "./teams";
 
 const makePlayers = (count: number) => Array.from({ length: count }, (_, index) => `Player ${index + 1}`);
 const players = makePlayers(10);
@@ -55,5 +63,26 @@ describe("team randomization", () => {
     }
 
     expect(deck.draw().reset).toBe(true);
+  });
+
+  it("shuffles positions within each team without moving players across teams", () => {
+    const teams = {
+      blue: ["P1", "P2", "P3", "P4", "P5"],
+      red: ["P6", "P7", "P8", "P9", "P10"],
+    };
+
+    for (let index = 0; index < 20; index += 1) {
+      const next = shufflePositions(teams);
+
+      expect(next.blue.slice().sort()).toEqual(teams.blue.slice().sort());
+      expect(next.red.slice().sort()).toEqual(teams.red.slice().sort());
+      expect(next.blue).not.toEqual(teams.blue);
+      expect(next.red).not.toEqual(teams.red);
+    }
+
+    expect(shufflePositions({ blue: ["P1"], red: ["P2", "P3"] })).toEqual({
+      blue: ["P1"],
+      red: ["P3", "P2"],
+    });
   });
 });

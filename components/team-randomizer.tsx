@@ -7,6 +7,7 @@ import {
   MAX_PLAYERS,
   MIN_PLAYERS,
   normalizePlayers,
+  shufflePositions,
   SplitDeck,
   teamSizes,
   type Lane,
@@ -61,6 +62,14 @@ function ShuffleIcon() {
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20">
       <path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" />
+    </svg>
+  );
+}
+
+function SwapIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18">
+      <path d="m4 8 4-4 4 4M8 4v16M20 16l-4 4-4-4M16 20V4" />
     </svg>
   );
 }
@@ -242,6 +251,11 @@ export function TeamRandomizer() {
     setRoll((current) => current + 1);
   }
 
+  function randomizePositions() {
+    setTeams((current) => (current ? shufflePositions(current) : current));
+    setRoll((current) => current + 1);
+  }
+
   function editRoster() {
     setTeams(null);
     setRoll(0);
@@ -345,6 +359,14 @@ export function TeamRandomizer() {
 
             <div className="results__actions">
               <button className="secondary-button" type="button" onClick={editRoster}>Edit roster</button>
+              <button
+                className="secondary-button"
+                disabled={teams.blue.length <= 1 && teams.red.length <= 1}
+                type="button"
+                onClick={randomizePositions}
+              >
+                <SwapIcon /> Randomize positions
+              </button>
               <button className="primary-button" type="button" onClick={randomize}>
                 <ShuffleIcon /> Run it back
               </button>

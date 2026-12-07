@@ -33,6 +33,28 @@ function shuffle<T>(items: readonly T[]): T[] {
   return result;
 }
 
+function sameOrder<T>(a: readonly T[], b: readonly T[]): boolean {
+  return a.length === b.length && a.every((item, index) => item === b[index]);
+}
+
+function shuffleDifferent<T>(items: readonly T[]): T[] {
+  if (new Set(items).size <= 1) return [...items];
+
+  let next = shuffle(items);
+  while (sameOrder(next, items)) {
+    next = shuffle(items);
+  }
+  return next;
+}
+
+/** Re-shuffles lane order within each team without moving players across teams. */
+export function shufflePositions(teams: Teams): Teams {
+  return {
+    blue: shuffleDifferent(teams.blue),
+    red: shuffleDifferent(teams.red),
+  };
+}
+
 function combinations<T>(items: readonly T[], size: number): T[][] {
   const result: T[][] = [];
 
