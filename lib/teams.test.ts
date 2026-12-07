@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allSplits, getValidationMessage, normalizePlayers, SplitDeck } from "./teams";
+import { allSplits, getValidationMessage, LANES, MAX_PLAYERS, normalizePlayers, SplitDeck } from "./teams";
 
 const makePlayers = (count: number) => Array.from({ length: count }, (_, index) => `Player ${index + 1}`);
 const players = makePlayers(10);
@@ -28,6 +28,11 @@ describe("team randomization", () => {
 
     expect(signatures).toHaveLength(expected);
     expect(new Set(signatures)).toHaveLength(expected);
+  });
+
+  it("defines one lane per slot on a full 5v5 team", () => {
+    expect(LANES).toEqual(["Top", "Jungle", "Mid", "Bot", "Support"]);
+    expect(LANES).toHaveLength(MAX_PLAYERS / 2);
   });
 
   it("splits odd lobbies as evenly as possible", () => {

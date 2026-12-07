@@ -3,21 +3,23 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   getValidationMessage,
+  LANES,
   MAX_PLAYERS,
   MIN_PLAYERS,
   normalizePlayers,
   SplitDeck,
   teamSizes,
+  type Lane,
   type Teams,
 } from "@/lib/teams";
 
 const FRIENDS = [
   "Luzhin",
-  "Yuga",
+  "Xuga",
   "S ChecoMárquez",
   "Merabit",
   "Coreandrum",
-  "Luckywaytt",
+  "luckywatt",
   "Miyamoto Musashi",
   "Dradyus",
   "ItsLinuxTime",
@@ -27,6 +29,11 @@ const FRIENDS = [
   "Gappy",
   "DonLluvias",
 ];
+
+const RENAMED_FRIENDS: Record<string, string> = {
+  yuga: "Xuga",
+  luckywaytt: "luckywatt",
+};
 
 const DEFAULT_PLAYERS: string[] = [];
 const STORAGE_KEY = "panas-rift-selected-friends";
@@ -67,6 +74,56 @@ function SparkIcon() {
   );
 }
 
+function LaneIcon({ lane }: { lane: Lane }) {
+  switch (lane) {
+    case "Top":
+      return (
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16">
+          <path d="M3 3h15.5l-3 3H6v9.5l-3 3V3Z" fill="currentColor" />
+          <path d="M21 21H5.5l3-3H18V8.5l3-3V21Z" fill="currentColor" opacity="0.28" />
+          <rect x="9.5" y="9.5" width="5" height="5" fill="currentColor" opacity="0.28" />
+        </svg>
+      );
+    case "Jungle":
+      return (
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16">
+          <path
+            d="M12 2.5C10.6 7 10.1 11.2 10.7 16.4L12 21.2l1.3-4.8c.6-5.2.1-9.4-1.3-13.9ZM3.8 7.5c2.9 1.9 5 5 6 8.7l.4 4.2C6.6 18 4.4 13.5 3.8 7.5Zm16.4 0c-2.9 1.9-5 5-6 8.7l-.4 4.2c3.6-2.4 5.8-6.9 6.4-12.9Z"
+            fill="currentColor"
+          />
+        </svg>
+      );
+    case "Mid":
+      return (
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16">
+          <path d="M18.5 3H21v2.5L5.5 21H3v-2.5L18.5 3Z" fill="currentColor" />
+          <path
+            d="M3 3h11.5l-3 3H6v5.5l-3 3V3Zm18 18H9.5l3-3H18v-5.5l3-3V21Z"
+            fill="currentColor"
+            opacity="0.28"
+          />
+        </svg>
+      );
+    case "Bot":
+      return (
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16">
+          <path d="M21 21H5.5l3-3H18V8.5l3-3V21Z" fill="currentColor" />
+          <path d="M3 3h15.5l-3 3H6v9.5l-3 3V3Z" fill="currentColor" opacity="0.28" />
+          <rect x="9.5" y="9.5" width="5" height="5" fill="currentColor" opacity="0.28" />
+        </svg>
+      );
+    case "Support":
+      return (
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16">
+          <path
+            d="M12 4.5 9.8 7.5 12 20.5 14.2 7.5 12 4.5ZM1.8 8h6.7l.9 5.6H6l-1.8-2.2 2.2-.2L1.8 8Zm20.4 0h-6.7l-.9 5.6H18l1.8-2.2-2.2-.2L22.2 8Z"
+            fill="currentColor"
+          />
+        </svg>
+      );
+  }
+}
+
 function TeamCard({ side, players }: { side: "blue" | "red"; players: string[] }) {
   const title = side === "blue" ? "Blue Side" : "Red Side";
 
@@ -82,12 +139,18 @@ function TeamCard({ side, players }: { side: "blue" | "red"; players: string[] }
         </div>
       </header>
       <ol className="team-list">
-        {players.map((player, index) => (
-          <li key={player} style={{ "--enter-delay": `${index * 55}ms` } as React.CSSProperties}>
-            <span>{index + 1}</span>
-            <strong>{player}</strong>
-          </li>
-        ))}
+        {players.map((player, index) => {
+          const lane = LANES[index];
+          return (
+            <li key={player} style={{ "--enter-delay": `${index * 55}ms` } as React.CSSProperties}>
+              <span className="team-list__lane">
+                <LaneIcon lane={lane} />
+                <span>{lane}</span>
+              </span>
+              <strong>{player}</strong>
+            </li>
+          );
+        })}
       </ol>
     </section>
   );
@@ -123,12 +186,17 @@ export function TeamRandomizer() {
     // This one-time hydration intentionally restores the user's last roster and selection.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setCustomFriends(storedCustom);
-    if (
-      storedPlayers &&
-      storedPlayers.every((player) => storedRoster.includes(player)) &&
-      new Set(storedPlayers).size === storedPlayers.length
-    ) {
-      setSelectedPlayers(storedPlayers);
+    if (storedPlayers) {
+      const resolvedPlayers = normalizePlayers(
+        storedPlayers.map((player) => {
+          const directMatch = storedRoster.find((entry) => sameName(entry, player));
+          if (directMatch) return directMatch;
+
+          const migrated = RENAMED_FRIENDS[player.trim().toLocaleLowerCase()];
+          return migrated ? (storedRoster.find((entry) => sameName(entry, migrated)) ?? "") : "";
+        }),
+      );
+      setSelectedPlayers(resolvedPlayers);
     }
     setLoaded(true);
   }, []);

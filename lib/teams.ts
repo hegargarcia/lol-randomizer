@@ -1,6 +1,9 @@
+export const LANES = ["Top", "Jungle", "Mid", "Bot", "Support"] as const;
+export type Lane = (typeof LANES)[number];
+
 export const MIN_PLAYERS = 2;
-// League custom lobbies cap out at 5v5.
-export const MAX_PLAYERS = 10;
+// League custom lobbies cap out at 5v5 (one player per lane on each side).
+export const MAX_PLAYERS = LANES.length * 2;
 
 export type Teams = {
   blue: string[];

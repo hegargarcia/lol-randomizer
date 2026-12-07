@@ -377,7 +377,22 @@ main::before {
   animation-delay: var(--enter-delay);
 }
 .team-list li:last-child { border-bottom: 0; }
-.team-list li > span { color: #536474; font-family: var(--font-display), serif; font-size: 11px; }
+.team-list__lane {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: 102px;
+  flex: none;
+  color: var(--muted);
+  font-family: var(--font-display), serif;
+  font-size: 11px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.team-list__lane svg { flex: none; color: var(--gold); }
+.team-card--blue .team-list__lane svg { color: rgba(73, 169, 232, .88); }
+.team-card--red .team-list__lane svg { color: rgba(232, 101, 102, .88); }
 .team-list strong { overflow: hidden; font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Pinned beside the team headers, since the cards are top-aligned and can differ in height. */
@@ -447,6 +462,8 @@ main::before {
   .roster-card, .results { padding: 24px 18px; }
   .roster-card__heading { align-items: flex-start; }
   .team-card__header { padding: 18px; }
+  .team-list li { gap: 10px; }
+  .team-list__lane { width: 90px; gap: 6px; font-size: 10px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
